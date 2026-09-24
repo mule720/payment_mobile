@@ -10,10 +10,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { initiatePayment } from '../services/api';
+import { useAppTheme } from '../theme/ThemeContext';
 
 const methods = ['Wallet', 'Bank', 'Card'];
 
 export default function PaymentScreen() {
+  const { C } = useAppTheme();
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [reference, setReference] = useState('');
@@ -45,6 +47,64 @@ export default function PaymentScreen() {
     }
   };
 
+  const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bg },
+    content: { padding: 20, paddingBottom: 40 },
+    title: { fontSize: 28, fontWeight: '800', color: C.white },
+    subtitle: { fontSize: 13, color: C.textSecondary, marginTop: 4, marginBottom: 16 },
+    card: {
+      backgroundColor: C.card,
+      borderRadius: 18,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: C.border,
+    },
+    label: { fontSize: 12, color: C.textSecondary, marginBottom: 6, fontWeight: '700' },
+    amountInput: {
+      backgroundColor: C.card2,
+      borderWidth: 1,
+      borderColor: C.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      fontSize: 26,
+      fontWeight: '800',
+      marginBottom: 16,
+      color: C.white,
+    },
+    methodRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+    methodChip: {
+      backgroundColor: C.card2,
+      borderRadius: 999,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderColor: C.border,
+    },
+    methodChipSelected: { backgroundColor: C.accent, borderColor: C.accent },
+    methodText: { color: C.white, fontWeight: '700' },
+    methodTextSelected: { color: C.bg },
+    fieldGroup: { marginBottom: 12 },
+    input: {
+      backgroundColor: C.card2,
+      borderWidth: 1,
+      borderColor: C.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      color: C.white,
+    },
+    button: {
+      backgroundColor: C.green,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 14,
+      marginTop: 8,
+    },
+    buttonText: { color: C.bg, fontWeight: '700' },
+  });
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -57,6 +117,7 @@ export default function PaymentScreen() {
             style={styles.amountInput}
             keyboardType="numeric"
             placeholder="0.00"
+            placeholderTextColor={C.textMuted}
             value={amount}
             onChangeText={setAmount}
           />
@@ -76,12 +137,12 @@ export default function PaymentScreen() {
 
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Recipient</Text>
-            <TextInput style={styles.input} placeholder="Phone or wallet ID" value={recipient} onChangeText={setRecipient} />
+            <TextInput style={styles.input} placeholder="Phone or wallet ID" placeholderTextColor={C.textMuted} value={recipient} onChangeText={setRecipient} />
           </View>
 
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Reference</Text>
-            <TextInput style={styles.input} placeholder="Optional reference" value={reference} onChangeText={setReference} />
+            <TextInput style={styles.input} placeholder="Optional reference" placeholderTextColor={C.textMuted} value={reference} onChangeText={setReference} />
           </View>
 
           <View style={styles.fieldGroup}>
@@ -89,6 +150,7 @@ export default function PaymentScreen() {
             <TextInput
               style={styles.input}
               placeholder="••••"
+              placeholderTextColor={C.textMuted}
               keyboardType="number-pad"
               secureTextEntry
               maxLength={6}
@@ -99,7 +161,7 @@ export default function PaymentScreen() {
 
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Note</Text>
-            <TextInput style={styles.input} placeholder="Add a note" value={note} onChangeText={setNote} />
+            <TextInput style={styles.input} placeholder="Add a note" placeholderTextColor={C.textMuted} value={note} onChangeText={setNote} />
           </View>
 
           <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
@@ -110,62 +172,3 @@ export default function PaymentScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#eef4ff' },
-  content: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 28, fontWeight: '800', color: '#0f172a' },
-  subtitle: { fontSize: 13, color: '#64748b', marginTop: 4, marginBottom: 16 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 18,
-    padding: 18,
-    shadowColor: '#0f172a',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  label: { fontSize: 12, color: '#64748b', marginBottom: 6, fontWeight: '700' },
-  amountInput: {
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#dbe3f0',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 26,
-    fontWeight: '800',
-    marginBottom: 16,
-  },
-  methodRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  methodChip: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#dbe3f0',
-  },
-  methodChipSelected: { backgroundColor: '#2563eb', borderColor: '#2563eb' },
-  methodText: { color: '#0f172a', fontWeight: '700' },
-  methodTextSelected: { color: '#fff' },
-  fieldGroup: { marginBottom: 12 },
-  input: {
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#dbe3f0',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-  },
-  button: {
-    backgroundColor: '#16a34a',
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    marginTop: 8,
-  },
-  buttonText: { color: '#fff', fontWeight: '700' },
-});

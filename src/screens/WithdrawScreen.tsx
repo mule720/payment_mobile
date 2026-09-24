@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { withdraw, withdrawToBank, getBanks, resolveBankAccount, Bank } from '../services/api';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import { COLORS } from '../theme/colors';
+import { useAppTheme } from '../theme/ThemeContext';
 
 const CHANNELS = [
   { label: 'MTN Mobile Money', value: 'mtn', icon: '📱', enabled: true },
@@ -19,6 +19,7 @@ const CHANNELS = [
 
 export default function WithdrawScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { C } = useAppTheme();
   const [amount, setAmount] = useState('');
   const [channel, setChannel] = useState('mtn');
   const [destination, setDestination] = useState('');
@@ -71,6 +72,48 @@ export default function WithdrawScreen() {
     }
   };
 
+  const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bg },
+    headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14 },
+    backBtn: { width: 40 },
+    backArrow: { color: C.accent, fontSize: 22 },
+    headerTitle: { fontSize: 18, fontWeight: '700', color: C.white },
+    scroll: { padding: 20, paddingBottom: 48 },
+    amountCard: { backgroundColor: C.card, borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: C.border },
+    amountLabel: { fontSize: 12, color: C.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+    amountInput: { fontSize: 48, fontWeight: '800', color: C.white, textAlign: 'center', minWidth: 100 },
+    feeNote: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.yellowBg, borderRadius: 10 },
+    feeText: { fontSize: 12, color: C.yellow, fontWeight: '600' },
+    sectionTitle: { fontSize: 12, color: C.textSecondary, fontWeight: '700', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+    channelCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1.5, borderColor: C.border },
+    channelCardSelected: { borderColor: C.accent, backgroundColor: C.accentDim },
+    channelCardDisabled: { opacity: 0.4 },
+    bankScroll: { marginBottom: 14 },
+    bankScrollContent: { gap: 8, paddingRight: 8 },
+    bankChip: {
+      paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+      backgroundColor: C.card, borderWidth: 1.5, borderColor: C.border,
+    },
+    bankChipSelected: { borderColor: C.accent, backgroundColor: C.accentDim },
+    bankChipText: { fontSize: 13, color: C.textSecondary, fontWeight: '600' },
+    bankChipTextSelected: { color: C.accent },
+    channelEmoji: { fontSize: 22, marginRight: 14 },
+    channelLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: C.white },
+    radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+    radioSelected: { borderColor: C.accent },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent },
+    card: { backgroundColor: C.card, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: C.border, marginBottom: 20 },
+    input: { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, color: C.white, fontSize: 15 },
+    button: { backgroundColor: C.orange, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+    buttonDisabled: { opacity: 0.6 },
+    buttonText: { color: C.white, fontWeight: '800', fontSize: 15 },
+    successWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+    successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: C.orangeBg, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+    successEmoji: { fontSize: 36, color: C.orange },
+    successTitle: { fontSize: 26, fontWeight: '800', color: C.white, marginBottom: 8 },
+    successSub: { fontSize: 14, color: C.textSecondary, textAlign: 'center', marginBottom: 40, lineHeight: 22 },
+  });
+
   if (success) {
     return (
       <SafeAreaView style={styles.container}>
@@ -104,7 +147,7 @@ export default function WithdrawScreen() {
             <TextInput
               style={styles.amountInput}
               placeholder="0.00"
-              placeholderTextColor={COLORS.textMuted}
+              placeholderTextColor={C.textMuted}
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -128,7 +171,7 @@ export default function WithdrawScreen() {
               disabled={!c.enabled}
             >
               <Text style={styles.channelEmoji}>{c.icon}</Text>
-              <Text style={[styles.channelLabel, channel === c.value && { color: COLORS.accent }, !c.enabled && { color: COLORS.textMuted }]}>{c.label}</Text>
+              <Text style={[styles.channelLabel, channel === c.value && { color: C.accent }, !c.enabled && { color: C.textMuted }]}>{c.label}</Text>
               {c.enabled && (
                 <View style={[styles.radio, channel === c.value && styles.radioSelected]}>
                   {channel === c.value && <View style={styles.radioDot} />}
@@ -150,7 +193,7 @@ export default function WithdrawScreen() {
                     <Text style={[styles.bankChipText, selectedBankId === b.id && styles.bankChipTextSelected]}>{b.name}</Text>
                   </TouchableOpacity>
                 ))}
-                {banks.length === 0 && <ActivityIndicator color={COLORS.accent} style={{ marginLeft: 4 }} />}
+                {banks.length === 0 && <ActivityIndicator color={C.accent} style={{ marginLeft: 4 }} />}
               </ScrollView>
             </>
           )}
@@ -160,7 +203,7 @@ export default function WithdrawScreen() {
             <TextInput
               style={styles.input}
               placeholder={isBank ? 'Enter account number' : '260971234567'}
-              placeholderTextColor={COLORS.textMuted}
+              placeholderTextColor={C.textMuted}
               keyboardType={isBank ? 'numeric' : 'phone-pad'}
               value={destination}
               onChangeText={setDestination}
@@ -172,7 +215,7 @@ export default function WithdrawScreen() {
             <TextInput
               style={styles.input}
               placeholder="••••"
-              placeholderTextColor={COLORS.textMuted}
+              placeholderTextColor={C.textMuted}
               secureTextEntry
               keyboardType="numeric"
               maxLength={6}
@@ -186,52 +229,10 @@ export default function WithdrawScreen() {
             onPress={handleWithdraw}
             disabled={loading}
           >
-            {loading ? <ActivityIndicator color={COLORS.bg} /> : <Text style={styles.buttonText}>{verifying ? 'Verifying account…' : 'Withdraw Now'}</Text>}
+            {loading ? <ActivityIndicator color={C.bg} /> : <Text style={styles.buttonText}>{verifying ? 'Verifying account…' : 'Withdraw Now'}</Text>}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14 },
-  backBtn: { width: 40 },
-  backArrow: { color: COLORS.accent, fontSize: 22 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.white },
-  scroll: { padding: 20, paddingBottom: 48 },
-  amountCard: { backgroundColor: COLORS.card, borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: COLORS.border },
-  amountLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  amountInput: { fontSize: 48, fontWeight: '800', color: COLORS.white, textAlign: 'center', minWidth: 100 },
-  feeNote: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: COLORS.yellowBg, borderRadius: 10 },
-  feeText: { fontSize: 12, color: COLORS.yellow, fontWeight: '600' },
-  sectionTitle: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '700', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
-  channelCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1.5, borderColor: COLORS.border },
-  channelCardSelected: { borderColor: COLORS.accent, backgroundColor: COLORS.accentDim },
-  channelCardDisabled: { opacity: 0.4 },
-  bankScroll: { marginBottom: 14 },
-  bankScrollContent: { gap: 8, paddingRight: 8 },
-  bankChip: {
-    paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
-    backgroundColor: COLORS.card, borderWidth: 1.5, borderColor: COLORS.border,
-  },
-  bankChipSelected: { borderColor: COLORS.accent, backgroundColor: COLORS.accentDim },
-  bankChipText: { fontSize: 13, color: COLORS.textSecondary, fontWeight: '600' },
-  bankChipTextSelected: { color: COLORS.accent },
-  channelEmoji: { fontSize: 22, marginRight: 14 },
-  channelLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: COLORS.white },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center' },
-  radioSelected: { borderColor: COLORS.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.accent },
-  card: { backgroundColor: COLORS.card, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 20 },
-  input: { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, color: COLORS.white, fontSize: 15 },
-  button: { backgroundColor: COLORS.orange, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: COLORS.white, fontWeight: '800', fontSize: 15 },
-  successWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: COLORS.orangeBg, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  successEmoji: { fontSize: 36, color: COLORS.orange },
-  successTitle: { fontSize: 26, fontWeight: '800', color: COLORS.white, marginBottom: 8 },
-  successSub: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 40, lineHeight: 22 },
-});

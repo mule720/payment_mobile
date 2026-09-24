@@ -1,20 +1,29 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+/**
+ * AuthContext.tsx — authentication + terms acceptance state.
+ *
+ * Provides:
+ *   token, user, isLoading, isMerchant, isAdmin — auth state
+ *   hasAcceptedTerms — true once the user has scrolled and tapped "I Accept"
+ *   login(), logout(), acceptTerms() — actions
+ */
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TOKEN_KEY } from '../config';
-import { getMe } from '../services/api';
+import { GRAPHQL_ENDPOINT } from '../config';
 
-const USER_KEY = 'payment_user';
+export const TERMS_STORAGE_KEY = '@afriswipe:terms_accepted';
+const TOKEN_KEY = '@afriswipe:token';
+const USER_KEY  = '@afriswipe:user';
 
-interface UserPayload {
-  id?: string;
-  phoneNumber?: string;
-  firstName?: string;
-  lastName?: string;
-  isVerified?: boolean;
-  kycTier?: string;
-  accountType?: 'individual' | 'merchant' | string;
-  isStaff?: boolean;
-  isSuperuser?: boolean;
+export interface UserPayload {
+  id: string;
+  phoneNumber: string;
+  firstName: string;
+  lastName: string;
+  isVerified: boolean;
+  kycTier: number;
+  accountType: string;
+  isStaff: boolean;
+  isSuperuser: boolean;
 }
 
 interface AuthContextValue {
@@ -23,84 +32,124 @@ interface AuthContextValue {
   isLoading: boolean;
   isMerchant: boolean;
   isAdmin: boolean;
-  login: (token: string, user?: UserPayload) => Promise<void>;
+  hasAcceptedTerms: boolean;
+  login: (token: string, user: UserPayload) => Promise<void>;
   logout: () => Promise<void>;
+  acceptTerms: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const AuthContext = createContext<AuthContextValue>({
+  token: null,
+  user: null,
+  isLoading: true,
+  isMerchant: false,
+  isAdmin: false,
+  hasAcceptedTerms: false,
+  login: async () => {},
+  logout: async () => {},
+  acceptTerms: async () => {},
+});
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setTokenState] = useState<string | null>(null);
-  const [user, setUser] = useState<UserPayload | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function useAuth() {
+  return useContext(AuthContext);
+}
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const savedToken = await AsyncStorage.getItem(TOKEN_KEY);
-        setTokenState(savedToken);
-        if (savedToken) {
-          // The login/register response's user object doesn't include
-          // accountType/isStaff/isSuperuser — those only come from `me`.
-          // Re-fetch on every app start so role-gated screens (Merchant/Admin
-          // tabs) are correct after a restart, not just right after login.
-          try {
-            const me = await getMe();
-            if (me) {
-              setUser(me);
-              await AsyncStorage.setItem(USER_KEY, JSON.stringify(me));
-            }
-          } catch {
-            const savedUser = await AsyncStorage.getItem(USER_KEY);
-            if (savedUser) setUser(JSON.parse(savedUser));
-          }
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
+// ── GraphQL helper ─────────────────────────────────────────────────────────────
+const API_URL = GRAPHQL_ENDPOINT;
 
-    load();
-  }, []);
-
-  const login = useCallback(async (newToken: string, newUser?: UserPayload) => {
-    await AsyncStorage.setItem(TOKEN_KEY, newToken);
-    setTokenState(newToken);
-    setUser(newUser ?? null);
-    if (newUser) await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
-    // Fill in accountType/isStaff/isSuperuser, which registerUser/loginWithPin
-    // don't return on their own.
-    try {
-      const me = await getMe();
-      if (me) {
-        setUser(prev => ({ ...prev, ...me }));
-        await AsyncStorage.setItem(USER_KEY, JSON.stringify({ ...newUser, ...me }));
-      }
-    } catch {}
-  }, []);
-
-  const logout = useCallback(async () => {
-    await AsyncStorage.removeItem(TOKEN_KEY);
-    await AsyncStorage.removeItem(USER_KEY);
-    setTokenState(null);
-    setUser(null);
-  }, []);
-
-  const isMerchant = user?.accountType === 'merchant' || user?.accountType === 'MERCHANT';
-  const isAdmin = !!user?.isStaff || !!user?.isSuperuser;
-
-  const value = useMemo(
-    () => ({ token, user, isLoading, isMerchant, isAdmin, login, logout }),
-    [token, user, isLoading, isMerchant, isAdmin, login, logout],
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+async function getMe(token: string): Promise<UserPayload | null> {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `JWT ${token}`,
+      },
+      body: JSON.stringify({
+        query: `{ me { id phoneNumber firstName lastName isVerified kycTier accountType isStaff isSuperuser } }`,
+      }),
+    });
+    const json = await res.json();
+    return json?.data?.me ?? null;
+  } catch {
+    return null;
   }
-  return context;
-};
+}
+
+// ── Provider ───────────────────────────────────────────────────────────────────
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [token, setToken]                   = useState<string | null>(null);
+  const [user, setUser]                     = useState<UserPayload | null>(null);
+  const [isLoading, setIsLoading]           = useState(true);
+  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
+
+  // Bootstrap: load persisted auth + terms acceptance on app start
+  useEffect(() => {
+    (async () => {
+      const [storedToken, storedUser, termsDate] = await Promise.all([
+        AsyncStorage.getItem(TOKEN_KEY),
+        AsyncStorage.getItem(USER_KEY),
+        AsyncStorage.getItem(TERMS_STORAGE_KEY),
+      ]);
+
+      if (termsDate) setHasAcceptedTerms(true);
+
+      if (storedToken) {
+        setToken(storedToken);
+        if (storedUser) setUser(JSON.parse(storedUser));
+        // Refresh from server in background — update cached user silently
+        getMe(storedToken).then(fresh => {
+          if (fresh) {
+            setUser(fresh);
+            AsyncStorage.setItem(USER_KEY, JSON.stringify(fresh));
+          }
+        });
+      }
+
+      setIsLoading(false);
+    })();
+  }, []);
+
+  const login = async (newToken: string, newUser: UserPayload) => {
+    await Promise.all([
+      AsyncStorage.setItem(TOKEN_KEY, newToken),
+      AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser)),
+    ]);
+    setToken(newToken);
+    setUser(newUser);
+    // Backfill role fields from server
+    getMe(newToken).then(fresh => {
+      if (fresh) {
+        setUser(fresh);
+        AsyncStorage.setItem(USER_KEY, JSON.stringify(fresh));
+      }
+    });
+  };
+
+  const logout = async () => {
+    await Promise.all([
+      AsyncStorage.removeItem(TOKEN_KEY),
+      AsyncStorage.removeItem(USER_KEY),
+      // Do NOT remove TERMS_STORAGE_KEY — acceptance persists across sessions
+    ]);
+    setToken(null);
+    setUser(null);
+  };
+
+  const acceptTerms = async () => {
+    await AsyncStorage.setItem(TERMS_STORAGE_KEY, new Date().toISOString());
+    setHasAcceptedTerms(true);
+  };
+
+  const isMerchant =
+    !!user && ['merchant', 'MERCHANT'].includes(user.accountType);
+  const isAdmin = !!(user?.isStaff || user?.isSuperuser);
+
+  return (
+    <AuthContext.Provider
+      value={{ token, user, isLoading, isMerchant, isAdmin, hasAcceptedTerms, login, logout, acceptTerms }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}

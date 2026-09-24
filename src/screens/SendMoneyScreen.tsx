@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { initiatePayment } from '../services/api';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import { COLORS } from '../theme/colors';
+import { useAppTheme } from '../theme/ThemeContext';
 
 type Method = 'wallet' | 'mobile_money' | 'bank';
 
@@ -28,6 +28,7 @@ const METHODS: { label: string; value: Method; icon: string; desc: string }[] = 
 
 export default function SendMoneyScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { C } = useAppTheme();
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [memo, setMemo] = useState('');
@@ -57,6 +58,56 @@ export default function SendMoneyScreen() {
       setLoading(false);
     }
   };
+
+  const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bg },
+    headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14 },
+    backBtn: { width: 40 },
+    backArrow: { color: C.accent, fontSize: 22 },
+    headerTitle: { fontSize: 18, fontWeight: '700', color: C.white },
+    scroll: { padding: 20, paddingBottom: 48 },
+    amountCard: { backgroundColor: C.card, borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: C.border },
+    amountLabel: { fontSize: 12, color: C.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+    amountInput: { fontSize: 48, fontWeight: '800', color: C.white, textAlign: 'center', minWidth: 100 },
+    sectionTitle: { fontSize: 13, color: C.textSecondary, fontWeight: '700', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+    methodCard: {
+      flexDirection: 'row', alignItems: 'center',
+      backgroundColor: C.card, borderRadius: 16, padding: 16,
+      marginBottom: 10, borderWidth: 1.5, borderColor: C.border,
+    },
+    methodCardSelected: { borderColor: C.accent, backgroundColor: C.accentDim },
+    methodEmoji: { fontSize: 24, marginRight: 14 },
+    methodLabel: { fontSize: 14, fontWeight: '700', color: C.white, marginBottom: 2 },
+    methodDesc: { fontSize: 12, color: C.textMuted },
+    radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+    radioSelected: { borderColor: C.accent },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent },
+    card: { backgroundColor: C.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: C.border, marginBottom: 20 },
+    fieldLabel: { fontSize: 11, color: C.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 },
+    input: {
+      backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: C.border,
+      borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13,
+      color: C.white, fontSize: 14, marginBottom: 14,
+    },
+    button: { backgroundColor: C.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginBottom: 12 },
+    buttonDisabled: { opacity: 0.6 },
+    buttonText: { color: C.bg, fontWeight: '800', fontSize: 15 },
+    ghostBtn: { paddingVertical: 14, alignItems: 'center' },
+    ghostBtnText: { color: C.textSecondary, fontWeight: '600', fontSize: 14 },
+    confirmCard: { backgroundColor: C.card, borderRadius: 20, padding: 20, marginBottom: 24, borderWidth: 1, borderColor: C.border },
+    confirmTitle: { fontSize: 16, fontWeight: '800', color: C.white, marginBottom: 16 },
+    confirmRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
+    confirmKey: { fontSize: 13, color: C.textSecondary },
+    confirmValue: { fontSize: 13, color: C.white, fontWeight: '600' },
+    confirmTotal: { borderBottomWidth: 0, marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.accentDim },
+    confirmTotalKey: { fontSize: 15, color: C.accent, fontWeight: '700' },
+    confirmTotalValue: { fontSize: 18, color: C.accent, fontWeight: '800' },
+    successWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+    successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: C.greenBg, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+    successEmoji: { fontSize: 36, color: C.green },
+    successTitle: { fontSize: 26, fontWeight: '800', color: C.white, marginBottom: 8 },
+    successSub: { fontSize: 14, color: C.textSecondary, textAlign: 'center', marginBottom: 40 },
+  });
 
   if (step === 'success') {
     return (
@@ -96,7 +147,7 @@ export default function SendMoneyScreen() {
                 <TextInput
                   style={styles.amountInput}
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="decimal-pad"
                   value={amount}
                   onChangeText={setAmount}
@@ -114,7 +165,7 @@ export default function SendMoneyScreen() {
                 >
                   <Text style={styles.methodEmoji}>{m.icon}</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.methodLabel, method === m.value && { color: COLORS.accent }]}>{m.label}</Text>
+                    <Text style={[styles.methodLabel, method === m.value && { color: C.accent }]}>{m.label}</Text>
                     <Text style={styles.methodDesc}>{m.desc}</Text>
                   </View>
                   <View style={[styles.radio, method === m.value && styles.radioSelected]}>
@@ -130,7 +181,7 @@ export default function SendMoneyScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="260971234567"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="phone-pad"
                   value={recipient}
                   onChangeText={setRecipient}
@@ -139,7 +190,7 @@ export default function SendMoneyScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="What's this for?"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   value={memo}
                   onChangeText={setMemo}
                 />
@@ -183,7 +234,7 @@ export default function SendMoneyScreen() {
               <TextInput
                 style={[styles.input, { textAlign: 'center', fontSize: 20, letterSpacing: 4 }]}
                 placeholder="••••"
-                placeholderTextColor={COLORS.textMuted}
+                placeholderTextColor={C.textMuted}
                 keyboardType="number-pad"
                 secureTextEntry
                 maxLength={6}
@@ -196,7 +247,7 @@ export default function SendMoneyScreen() {
                 onPress={handleConfirm}
                 disabled={loading || !pin.match(/^\d{4,6}$/)}
               >
-                {loading ? <ActivityIndicator color={COLORS.bg} /> : <Text style={styles.buttonText}>Confirm & Send</Text>}
+                {loading ? <ActivityIndicator color={C.bg} /> : <Text style={styles.buttonText}>Confirm & Send</Text>}
               </TouchableOpacity>
               <TouchableOpacity style={styles.ghostBtn} onPress={() => setStep('form')}>
                 <Text style={styles.ghostBtnText}>Edit details</Text>
@@ -208,53 +259,3 @@ export default function SendMoneyScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14 },
-  backBtn: { width: 40 },
-  backArrow: { color: COLORS.accent, fontSize: 22 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.white },
-  scroll: { padding: 20, paddingBottom: 48 },
-  amountCard: { backgroundColor: COLORS.card, borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: COLORS.border },
-  amountLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  amountInput: { fontSize: 48, fontWeight: '800', color: COLORS.white, textAlign: 'center', minWidth: 100 },
-  sectionTitle: { fontSize: 13, color: COLORS.textSecondary, fontWeight: '700', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
-  methodCard: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: COLORS.card, borderRadius: 16, padding: 16,
-    marginBottom: 10, borderWidth: 1.5, borderColor: COLORS.border,
-  },
-  methodCardSelected: { borderColor: COLORS.accent, backgroundColor: COLORS.accentDim },
-  methodEmoji: { fontSize: 24, marginRight: 14 },
-  methodLabel: { fontSize: 14, fontWeight: '700', color: COLORS.white, marginBottom: 2 },
-  methodDesc: { fontSize: 12, color: COLORS.textMuted },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center' },
-  radioSelected: { borderColor: COLORS.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.accent },
-  card: { backgroundColor: COLORS.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: COLORS.border, marginBottom: 20 },
-  fieldLabel: { fontSize: 11, color: COLORS.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 },
-  input: {
-    backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13,
-    color: COLORS.white, fontSize: 14, marginBottom: 14,
-  },
-  button: { backgroundColor: COLORS.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginBottom: 12 },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: COLORS.bg, fontWeight: '800', fontSize: 15 },
-  ghostBtn: { paddingVertical: 14, alignItems: 'center' },
-  ghostBtnText: { color: COLORS.textSecondary, fontWeight: '600', fontSize: 14 },
-  confirmCard: { backgroundColor: COLORS.card, borderRadius: 20, padding: 20, marginBottom: 24, borderWidth: 1, borderColor: COLORS.border },
-  confirmTitle: { fontSize: 16, fontWeight: '800', color: COLORS.white, marginBottom: 16 },
-  confirmRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
-  confirmKey: { fontSize: 13, color: COLORS.textSecondary },
-  confirmValue: { fontSize: 13, color: COLORS.white, fontWeight: '600' },
-  confirmTotal: { borderBottomWidth: 0, marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: COLORS.accentBorder },
-  confirmTotalKey: { fontSize: 15, color: COLORS.accent, fontWeight: '700' },
-  confirmTotalValue: { fontSize: 18, color: COLORS.accent, fontWeight: '800' },
-  successWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: COLORS.greenBg, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  successEmoji: { fontSize: 36, color: COLORS.green },
-  successTitle: { fontSize: 26, fontWeight: '800', color: COLORS.white, marginBottom: 8 },
-  successSub: { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 40 },
-});

@@ -7,9 +7,9 @@ export const GRAPHQL_ENDPOINT =
 export const API_BASE =
   process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8005';
 
-export const TOKEN_KEY = 'payment_token';
+export const TOKEN_KEY = '@afriswipe:token';
 
-export const APP_NAME = 'PayVault Mobile';
+export const APP_NAME = 'AfriSwipe';
 
 export const getAppConfig = () => ({
   graphqlEndpoint: GRAPHQL_ENDPOINT,

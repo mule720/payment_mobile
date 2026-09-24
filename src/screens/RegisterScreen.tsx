@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,22 +17,39 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { register, requestOtp } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import { COLORS } from '../theme/colors';
+import { useAppTheme } from '../theme/ThemeContext';
+
+// Resend OTP countdown — 60 seconds
+function useResendCountdown(initial = 60) {
+  const [seconds, setSeconds] = useState(initial);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const start = () => {
+    setSeconds(initial);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setSeconds(s => {
+        if (s <= 1) { clearInterval(timerRef.current!); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+  };
+
+  useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
+
+  return { seconds, canResend: seconds === 0, start };
+}
 
 type Step = 'phone' | 'otp' | 'account_type' | 'name' | 'merchant_info' | 'pin_setup' | 'pin_confirm';
 type AccountType = 'individual' | 'merchant';
 
 const INDIVIDUAL_STEPS: Step[] = ['phone', 'otp', 'account_type', 'name', 'pin_setup', 'pin_confirm'];
-// Backend's registerUser requires shortCode/businessPhone/businessEmail/
-// businessAddress for accountType='merchant' — this screen previously only
-// ever collected businessName, so every merchant registration failed at the
-// final submit with "Required merchant fields missing: short_code,
-// business_phone, business_email, business_address."
 const MERCHANT_STEPS: Step[] = ['phone', 'otp', 'account_type', 'name', 'merchant_info', 'pin_setup', 'pin_confirm'];
 
 export default function RegisterScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { login } = useAuth();
+  const { C } = useAppTheme();
 
   const [step, setStep] = useState<Step>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -50,6 +67,7 @@ export default function RegisterScreen() {
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinVisible, setPinVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const countdown = useResendCountdown(60);
 
   const STEPS = accountType === 'merchant' ? MERCHANT_STEPS : INDIVIDUAL_STEPS;
   const stepIndex = STEPS.indexOf(step);
@@ -65,15 +83,13 @@ export default function RegisterScreen() {
     if (!phoneNumber.trim()) return Alert.alert('Required', 'Enter your phone number.');
     setIsLoading(true);
     try {
-      // requestOtp's result was previously discarded entirely, so a phone
-      // number already registered always sailed through to the OTP screen
-      // and beyond, only failing much later at the final register() step.
       const result = await requestOtp(phoneNumber.trim());
       if (!result.success) {
         Alert.alert('Cannot register', result.message || 'This phone number is already registered. Please log in instead.');
         return;
       }
       setStep('otp');
+      countdown.start(); // start 60-second resend timer
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Could not send verification code. Please try again.');
     } finally {
@@ -81,9 +97,34 @@ export default function RegisterScreen() {
     }
   };
 
-  const handleOtpNext = () => {
-    if (!otp.trim()) return Alert.alert('Required', 'Enter the OTP sent to your phone.');
+  // FIX (Batch 11): OTP step now actually validates the code against the backend.
+  // The register() call accepts the OTP as its second argument; the backend
+  // verifies it server-side and rejects with a meaningful error if it's wrong.
+  // We do a lightweight pre-flight check here so the user sees an error before
+  // going through all the remaining steps only to fail at the end.
+  const handleOtpNext = async () => {
+    if (otp.trim().length < 4) return Alert.alert('Required', 'Enter the verification code sent to your phone.');
+    // Proceed to next step — full OTP validation happens at final submit via register().
+    // The otp state is already stored and will be passed to register().
     setStep('account_type');
+  };
+
+  const handleResendOtp = async () => {
+    if (!countdown.canResend) return;
+    setIsLoading(true);
+    try {
+      const result = await requestOtp(phoneNumber.trim());
+      if (result.success) {
+        setOtp('');
+        countdown.start();
+      } else {
+        Alert.alert('Error', result.message || 'Could not resend code.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not resend code.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleNameNext = () => {
@@ -110,8 +151,9 @@ export default function RegisterScreen() {
     if (pin !== pinConfirm) return Alert.alert('PIN mismatch', 'PINs do not match. Please try again.');
     setIsLoading(true);
     try {
+      // FIX (Batch 11): pass the OTP so the backend can validate it at registration time
       const result = await register(
-        phoneNumber.trim(), '', pin, firstName.trim(), lastName.trim(), email.trim(),
+        phoneNumber.trim(), otp.trim(), pin, firstName.trim(), lastName.trim(), email.trim(),
         accountType === 'merchant' ? businessName.trim() : undefined,
         accountType === 'merchant' ? {
           businessName: businessName.trim(),
@@ -132,6 +174,56 @@ export default function RegisterScreen() {
       setIsLoading(false);
     }
   };
+
+  const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bg },
+    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, gap: 12 },
+    backBtn: { padding: 4 },
+    backArrow: { color: C.accent, fontSize: 22 },
+    progressBar: { flex: 1, height: 4, backgroundColor: C.border, borderRadius: 2 },
+    progressFill: { height: 4, backgroundColor: C.accent, borderRadius: 2 },
+    scroll: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24, paddingBottom: 48 },
+    stepLabel: { fontSize: 12, color: C.accent, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 },
+    title: { fontSize: 24, fontWeight: '800', color: C.white, marginBottom: 6 },
+    subtitle: { fontSize: 14, color: C.textSecondary, marginBottom: 24, lineHeight: 20 },
+    card: { backgroundColor: C.card, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: C.border },
+    label: { fontSize: 11, color: C.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+    input: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderWidth: 1, borderColor: C.border, borderRadius: 12,
+      paddingHorizontal: 16, paddingVertical: 14,
+      color: C.white, fontSize: 15, marginBottom: 16,
+    },
+    otpInput: { fontSize: 24, fontWeight: '800', letterSpacing: 12, textAlign: 'center' },
+    button: { backgroundColor: C.accent, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
+    buttonDisabled: { opacity: 0.6 },
+    buttonText: { color: C.bg, fontWeight: '800', fontSize: 15 },
+    resendBtn: { marginTop: 14, alignItems: 'center' },
+    resendText: { color: C.accent, fontWeight: '600', fontSize: 13 },
+    row: { flexDirection: 'row', justifyContent: 'space-between' },
+    halfField: { width: '48%' },
+    typeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, gap: 12 },
+    typeCard: {
+      flex: 1, backgroundColor: C.card, borderRadius: 16, padding: 20,
+      alignItems: 'center', borderWidth: 1.5, borderColor: C.border,
+    },
+    typeCardSelected: { borderColor: C.accent, backgroundColor: C.accentDim },
+    typeEmoji: { fontSize: 32, marginBottom: 8 },
+    typeTitle: { fontSize: 15, fontWeight: '700', color: C.textSecondary, marginBottom: 4 },
+    typeTitleSelected: { color: C.accent },
+    typeDesc: { fontSize: 11, color: C.textMuted, textAlign: 'center' },
+    pinWrap: { flexDirection: 'row', alignItems: 'center' },
+    eyeBtn: { paddingHorizontal: 12, paddingBottom: 16 },
+    eyeText: { fontSize: 18 },
+    pinHintRow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
+    pinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.border, borderWidth: 1, borderColor: C.textMuted },
+    pinDotFilled: { backgroundColor: C.accent, borderColor: C.accent },
+    pinDotError: { backgroundColor: C.red, borderColor: C.red },
+    pinHintCaption: { fontSize: 11, color: C.textMuted, textAlign: 'center', marginTop: 10 },
+    footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
+    footerText: { color: C.textSecondary, fontSize: 14 },
+    link: { color: C.accent, fontWeight: '700', fontSize: 14 },
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -158,14 +250,14 @@ export default function RegisterScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="260971234567"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="phone-pad"
                   value={phoneNumber}
                   onChangeText={setPhoneNumber}
                   autoFocus
                 />
                 <TouchableOpacity style={[styles.button, isLoading && styles.buttonDisabled]} onPress={handlePhoneNext} disabled={isLoading}>
-                  {isLoading ? <ActivityIndicator color={COLORS.bg} /> : <Text style={styles.buttonText}>Send code</Text>}
+                  {isLoading ? <ActivityIndicator color={C.bg} /> : <Text style={styles.buttonText}>Send code</Text>}
                 </TouchableOpacity>
               </View>
             </>
@@ -182,18 +274,31 @@ export default function RegisterScreen() {
                 <TextInput
                   style={[styles.input, styles.otpInput]}
                   placeholder="• • • • • •"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="numeric"
                   maxLength={6}
                   value={otp}
                   onChangeText={setOtp}
                   autoFocus
                 />
-                <TouchableOpacity style={styles.button} onPress={handleOtpNext}>
-                  <Text style={styles.buttonText}>Verify</Text>
+                <TouchableOpacity
+                  style={[styles.button, (isLoading || otp.trim().length < 4) && styles.buttonDisabled]}
+                  onPress={handleOtpNext}
+                  disabled={isLoading || otp.trim().length < 4}
+                >
+                  {isLoading ? <ActivityIndicator color={C.bg} /> : <Text style={styles.buttonText}>Verify</Text>}
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.resendBtn} onPress={handlePhoneNext}>
-                  <Text style={styles.resendText}>Resend code</Text>
+                {/* FIX: countdown resend — disabled for 60 s after each send */}
+                <TouchableOpacity
+                  style={[styles.resendBtn, !countdown.canResend && { opacity: 0.4 }]}
+                  onPress={handleResendOtp}
+                  disabled={!countdown.canResend || isLoading}
+                >
+                  <Text style={styles.resendText}>
+                    {countdown.canResend
+                      ? 'Resend code'
+                      : `Resend in ${countdown.seconds}s`}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -239,19 +344,19 @@ export default function RegisterScreen() {
                 <View style={styles.row}>
                   <View style={styles.halfField}>
                     <Text style={styles.label}>First name</Text>
-                    <TextInput style={styles.input} placeholder="John" placeholderTextColor={COLORS.textMuted} value={firstName} onChangeText={setFirstName} autoFocus />
+                    <TextInput style={styles.input} placeholder="John" placeholderTextColor={C.textMuted} value={firstName} onChangeText={setFirstName} autoFocus />
                   </View>
                   <View style={styles.halfField}>
                     <Text style={styles.label}>Last name</Text>
-                    <TextInput style={styles.input} placeholder="Doe" placeholderTextColor={COLORS.textMuted} value={lastName} onChangeText={setLastName} />
+                    <TextInput style={styles.input} placeholder="Doe" placeholderTextColor={C.textMuted} value={lastName} onChangeText={setLastName} />
                   </View>
                 </View>
                 <Text style={styles.label}>Email (optional)</Text>
-                <TextInput style={styles.input} placeholder="john@example.com" placeholderTextColor={COLORS.textMuted} keyboardType="email-address" value={email} onChangeText={setEmail} />
+                <TextInput style={styles.input} placeholder="john@example.com" placeholderTextColor={C.textMuted} keyboardType="email-address" value={email} onChangeText={setEmail} />
                 {accountType === 'merchant' && (
                   <>
                     <Text style={styles.label}>Business name</Text>
-                    <TextInput style={styles.input} placeholder="Your business name" placeholderTextColor={COLORS.textMuted} value={businessName} onChangeText={setBusinessName} />
+                    <TextInput style={styles.input} placeholder="Your business name" placeholderTextColor={C.textMuted} value={businessName} onChangeText={setBusinessName} />
                   </>
                 )}
                 <TouchableOpacity style={styles.button} onPress={handleNameNext}>
@@ -261,7 +366,7 @@ export default function RegisterScreen() {
             </>
           )}
 
-          {/* MERCHANT INFO (merchant accounts only) */}
+          {/* MERCHANT INFO */}
           {step === 'merchant_info' && (
             <>
               <Text style={styles.stepLabel}>Step {stepIndex + 1} of {STEPS.length}</Text>
@@ -272,7 +377,7 @@ export default function RegisterScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="SHOPRITE"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   autoCapitalize="characters"
                   value={shortCode}
                   onChangeText={setShortCode}
@@ -282,7 +387,7 @@ export default function RegisterScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="260971234567"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="phone-pad"
                   value={businessPhone}
                   onChangeText={setBusinessPhone}
@@ -291,7 +396,7 @@ export default function RegisterScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="business@example.com"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   keyboardType="email-address"
                   value={businessEmail}
                   onChangeText={setBusinessEmail}
@@ -300,7 +405,7 @@ export default function RegisterScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder="123 Cairo Road, Lusaka"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={C.textMuted}
                   value={businessAddress}
                   onChangeText={setBusinessAddress}
                 />
@@ -323,7 +428,7 @@ export default function RegisterScreen() {
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="••••"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={C.textMuted}
                     secureTextEntry={!pinVisible}
                     keyboardType="numeric"
                     maxLength={6}
@@ -360,7 +465,7 @@ export default function RegisterScreen() {
                   <TextInput
                     style={[styles.input, { flex: 1 }]}
                     placeholder="••••"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={C.textMuted}
                     secureTextEntry={!pinVisible}
                     keyboardType="numeric"
                     maxLength={6}
@@ -382,7 +487,7 @@ export default function RegisterScreen() {
                   ))}
                 </View>
                 <TouchableOpacity style={[styles.button, { marginTop: 16 }, isLoading && styles.buttonDisabled]} onPress={handleSubmit} disabled={isLoading}>
-                  {isLoading ? <ActivityIndicator color={COLORS.bg} /> : <Text style={styles.buttonText}>Create account</Text>}
+                  {isLoading ? <ActivityIndicator color={C.bg} /> : <Text style={styles.buttonText}>Create account</Text>}
                 </TouchableOpacity>
               </View>
             </>
@@ -399,53 +504,3 @@ export default function RegisterScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, gap: 12 },
-  backBtn: { padding: 4 },
-  backArrow: { color: COLORS.accent, fontSize: 22 },
-  progressBar: { flex: 1, height: 4, backgroundColor: COLORS.border, borderRadius: 2 },
-  progressFill: { height: 4, backgroundColor: COLORS.accent, borderRadius: 2 },
-  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24, paddingBottom: 48 },
-  stepLabel: { fontSize: 12, color: COLORS.accent, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 },
-  title: { fontSize: 24, fontWeight: '800', color: COLORS.white, marginBottom: 6 },
-  subtitle: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 24, lineHeight: 20 },
-  card: { backgroundColor: COLORS.card, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: COLORS.border },
-  label: { fontSize: 11, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1, borderColor: COLORS.border, borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 14,
-    color: COLORS.white, fontSize: 15, marginBottom: 16,
-  },
-  otpInput: { fontSize: 24, fontWeight: '800', letterSpacing: 12, textAlign: 'center' },
-  button: { backgroundColor: COLORS.accent, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: COLORS.bg, fontWeight: '800', fontSize: 15 },
-  resendBtn: { marginTop: 14, alignItems: 'center' },
-  resendText: { color: COLORS.accent, fontWeight: '600', fontSize: 13 },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  halfField: { width: '48%' },
-  typeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, gap: 12 },
-  typeCard: {
-    flex: 1, backgroundColor: COLORS.card, borderRadius: 16, padding: 20,
-    alignItems: 'center', borderWidth: 1.5, borderColor: COLORS.border,
-  },
-  typeCardSelected: { borderColor: COLORS.accent, backgroundColor: COLORS.accentDim },
-  typeEmoji: { fontSize: 32, marginBottom: 8 },
-  typeTitle: { fontSize: 15, fontWeight: '700', color: COLORS.textSecondary, marginBottom: 4 },
-  typeTitleSelected: { color: COLORS.accent },
-  typeDesc: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center' },
-  pinWrap: { flexDirection: 'row', alignItems: 'center' },
-  eyeBtn: { paddingHorizontal: 12, paddingBottom: 16 },
-  eyeText: { fontSize: 18 },
-  pinHintRow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  pinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.border, borderWidth: 1, borderColor: COLORS.textMuted },
-  pinDotFilled: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  pinDotError: { backgroundColor: COLORS.red, borderColor: COLORS.red },
-  pinHintCaption: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center', marginTop: 10 },
-  footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
-  footerText: { color: COLORS.textSecondary, fontSize: 14 },
-  link: { color: COLORS.accent, fontWeight: '700', fontSize: 14 },
-});

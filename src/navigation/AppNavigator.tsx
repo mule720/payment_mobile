@@ -1,121 +1,181 @@
+/**
+ * AppNavigator.tsx
+ *
+ * Navigation structure:
+ *   ┌─ Terms gate (first launch only, before anything else)
+ *   ├─ Auth stack   (Login, Register, PrivacyPolicy)
+ *   └─ Main stack   (MainTabs + modal screens + PrivacyPolicy)
+ *
+ * Apple App Store requirement: Terms must be shown and accepted before
+ * account creation or payment features are available (Guideline 5.1.1).
+ */
 import React from 'react';
-import { Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, ActivityIndicator, Text } from 'react-native';
+import { useAppTheme } from '../theme/ThemeContext';
 
-import LoginScreen from '../screens/LoginScreen';
-import RegisterScreen from '../screens/RegisterScreen';
-import DashboardScreen from '../screens/DashboardScreen';
-import TransactionsScreen from '../screens/TransactionsScreen';
-import ProfileScreen from '../screens/ProfileScreen';
-import SendMoneyScreen from '../screens/SendMoneyScreen';
-import TopUpScreen from '../screens/TopUpScreen';
-import WithdrawScreen from '../screens/WithdrawScreen';
-import BillsScreen from '../screens/BillsScreen';
-import QRScreen from '../screens/QRScreen';
-import USSDScreen from '../screens/USSDScreen';
-import MerchantScreen from '../screens/MerchantScreen';
-import AdminScreen from '../screens/AdminScreen';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../theme/colors';
 
+// ── Screens ───────────────────────────────────────────────────────────────────
+import LoginScreen       from '../screens/LoginScreen';
+import RegisterScreen    from '../screens/RegisterScreen';
+import DashboardScreen   from '../screens/DashboardScreen';
+import TransactionsScreen from '../screens/TransactionsScreen';
+import MerchantScreen    from '../screens/MerchantScreen';
+import AdminScreen       from '../screens/AdminScreen';
+import ProfileScreen     from '../screens/ProfileScreen';
+import SendMoneyScreen   from '../screens/SendMoneyScreen';
+import TopUpScreen       from '../screens/TopUpScreen';
+import WithdrawScreen    from '../screens/WithdrawScreen';
+import BillsScreen       from '../screens/BillsScreen';
+import QRScreen          from '../screens/QRScreen';
+import USSDScreen        from '../screens/USSDScreen';
+import SoftPOSScreen     from '../screens/SoftPOSScreen';
+import TermsScreen       from '../screens/TermsScreen';
+import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
+// NEW (Batch 11)
+import PaymentScreen          from '../screens/PaymentScreen';
+import NotificationsScreen    from '../screens/NotificationsScreen';
+import PINChangeScreen        from '../screens/PINChangeScreen';
+import CardManagementScreen   from '../screens/CardManagementScreen';
+
+// ── Param lists ───────────────────────────────────────────────────────────────
 export type RootStackParamList = {
   // Auth
-  Login: undefined;
-  Register: undefined;
-  // Main (tabs)
-  MainTabs: undefined;
+  Login:         undefined;
+  Register:      undefined;
+  PrivacyPolicy: undefined;
+  // Main tabs
+  MainTabs:      undefined;
   // Modal screens
-  SendMoney: undefined;
-  TopUp: undefined;
-  Withdraw: undefined;
-  Bills: undefined;
-  QR: undefined;
-  USSD: undefined;
-  // Tab screens (referenced from Dashboard)
-  Dashboard: undefined;
-  Transactions: undefined;
-  Merchant: undefined;
-  Admin: undefined;
-  Profile: undefined;
+  SendMoney:       undefined;
+  TopUp:           undefined;
+  Withdraw:        undefined;
+  Bills:           undefined;
+  QR:              undefined;
+  USSD:            undefined;
+  SoftPOS:         undefined;
+  Payment:         undefined;          // NEW (Batch 11)
+  Notifications:   undefined;          // NEW (Batch 11)
+  PINChange:       undefined;          // NEW (Batch 11)
+  CardManagement:  undefined;          // NEW (Batch 11)
+  // Tab screens (direct push)
+  Dashboard:     undefined;
+  Transactions:  undefined;
+  Merchant:      undefined;
+  Admin:         undefined;
+  Profile:       undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-const Tab = createBottomTabNavigator();
+const Tab   = createBottomTabNavigator();
 
-function TabIcon({ label, focused }: { label: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    Dashboard: '🏠',
-    Transactions: '📋',
-    Merchant: '🏪',
-    Admin: '🛠',
-    Profile: '👤',
-  };
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <Text style={{ fontSize: 20, marginBottom: 2 }}>{icons[label]}</Text>
-    </View>
-  );
-}
+// ── Tab icon/label helper ─────────────────────────────────────────────────────
+const TAB_META: Record<string, { icon: string; activeIcon: string }> = {
+  Dashboard:    { icon: '⌂',  activeIcon: '⌂'  },
+  Transactions: { icon: '◷',  activeIcon: '◷'  },
+  Merchant:     { icon: '🏪', activeIcon: '🏪' },
+  Admin:        { icon: '⚙',  activeIcon: '⚙'  },
+  Profile:      { icon: '◯',  activeIcon: '●'  },
+};
 
+// ── Bottom tab navigator ───────────────────────────────────────────────────────
 function MainTabs() {
-  const insets = useSafeAreaInsets();
-  // accountType/isStaff/isSuperuser only come from the `me` query (see
-  // AuthContext) — registerUser/loginWithPin don't return them, so these
-  // tabs only appear once that's been fetched, same as the web app's
-  // role-gated nav (AppLayout.tsx isMerchant/isAdmin).
+  const insets              = useSafeAreaInsets();
   const { isMerchant, isAdmin } = useAuth();
+  const { C, isDark }       = useAppTheme();
+
+  const tabBg      = isDark ? '#0E1220' : '#FFFFFF';
+  const tabBorder  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const activeTint = '#00D9C0';
+  const inactTint  = isDark ? '#4A5270' : '#8592A8';
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.card,
-          borderTopColor: COLORS.border,
+          backgroundColor: tabBg,
+          borderTopColor: tabBorder,
           borderTopWidth: 1,
+          paddingBottom: insets.bottom + 4,
           paddingTop: 8,
-          paddingBottom: 8 + insets.bottom,
-          height: 64 + insets.bottom,
+          height: 58 + insets.bottom,
         },
-        tabBarActiveTintColor: COLORS.accent,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor:   activeTint,
+        tabBarInactiveTintColor: inactTint,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
-        tabBarIcon: ({ focused }) => <TabIcon label={route.name} focused={focused} />,
+        tabBarIcon: ({ focused }) => {
+          const meta = TAB_META[route.name] ?? { icon: '•', activeIcon: '•' };
+          return (
+            <Text style={{ fontSize: 20, color: focused ? activeTint : inactTint }}>
+              {focused ? meta.activeIcon : meta.icon}
+            </Text>
+          );
+        },
       })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
-      <Tab.Screen name="Transactions" component={TransactionsScreen} />
-      {isMerchant && <Tab.Screen name="Merchant" component={MerchantScreen} />}
-      {isAdmin && <Tab.Screen name="Admin" component={AdminScreen} />}
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Dashboard"    component={DashboardScreen}    options={{ tabBarLabel: 'Home'    }} />
+      <Tab.Screen name="Transactions" component={TransactionsScreen}  options={{ tabBarLabel: 'History' }} />
+      {isMerchant && (
+        <Tab.Screen name="Merchant"   component={MerchantScreen}     options={{ tabBarLabel: 'Business' }} />
+      )}
+      {isAdmin && (
+        <Tab.Screen name="Admin"      component={AdminScreen}        options={{ tabBarLabel: 'Admin'    }} />
+      )}
+      <Tab.Screen name="Profile"      component={ProfileScreen}      options={{ tabBarLabel: 'Profile'  }} />
     </Tab.Navigator>
   );
 }
 
+// ── Root navigator ─────────────────────────────────────────────────────────────
 export default function AppNavigator() {
-  const { token, isLoading } = useAuth();
+  const { token, isLoading, hasAcceptedTerms, acceptTerms } = useAuth();
 
-  if (isLoading) return null;
+  // Show spinner while AsyncStorage bootstraps
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#07090F' }}>
+        <ActivityIndicator size="large" color="#FFFFFF" />
+      </View>
+    );
+  }
 
+  // ── Terms gate: shown exactly once, before anything else ───────────────────
+  if (!hasAcceptedTerms) {
+    return <TermsScreen onAccepted={acceptTerms} />;
+  }
+
+  // ── Main navigation ────────────────────────────────────────────────────────
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {token ? (
+          // ── Authenticated ───────────────────────────────────────────────────
           <>
-            <Stack.Screen name="MainTabs" component={MainTabs} />
-            <Stack.Screen name="SendMoney" component={SendMoneyScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="TopUp" component={TopUpScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="Withdraw" component={WithdrawScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="Bills" component={BillsScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="QR" component={QRScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="USSD" component={USSDScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="MainTabs"      component={MainTabs} />
+            <Stack.Screen name="SendMoney"     component={SendMoneyScreen}  options={{ presentation: 'modal' }} />
+            <Stack.Screen name="TopUp"         component={TopUpScreen}      options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Withdraw"      component={WithdrawScreen}   options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Bills"         component={BillsScreen}      options={{ presentation: 'modal' }} />
+            <Stack.Screen name="QR"            component={QRScreen}         options={{ presentation: 'modal' }} />
+            <Stack.Screen name="USSD"          component={USSDScreen}       options={{ presentation: 'modal' }} />
+            <Stack.Screen name="SoftPOS"         component={SoftPOSScreen}        options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Payment"         component={PaymentScreen}         options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Notifications"   component={NotificationsScreen}   options={{ presentation: 'modal' }} />
+            <Stack.Screen name="PINChange"       component={PINChangeScreen}       options={{ presentation: 'modal' }} />
+            <Stack.Screen name="CardManagement"  component={CardManagementScreen}  options={{ presentation: 'modal' }} />
+            <Stack.Screen name="PrivacyPolicy"   component={PrivacyPolicyScreen}   options={{ presentation: 'modal', headerShown: true, title: 'Privacy Policy' }} />
           </>
         ) : (
+          // ── Unauthenticated ─────────────────────────────────────────────────
           <>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen name="Login"         component={LoginScreen} />
+            <Stack.Screen name="Register"      component={RegisterScreen} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
           </>
         )}
       </Stack.Navigator>

@@ -37,6 +37,11 @@ async function postGql(query: string, variables: Record<string, any> | undefined
 
 const JWT_ERROR_MESSAGES = ['Signature has expired', 'Error decoding signature', 'Invalid token'];
 
+/** Exported alias so new screens can call arbitrary GraphQL without duplicating postGql. */
+export async function apiClient<T = any>(query: string, variables?: Record<string, any>): Promise<T> {
+  return gql<T>(query, variables);
+}
+
 async function gql<T = any>(query: string, variables?: Record<string, any>): Promise<T> {
   let json = await postGql(query, variables, true);
 
@@ -455,6 +460,121 @@ export async function getCommissionSummary(): Promise<any> {
   } catch {
     return {};
   }
+}
+
+// ─── SoftPOS / Card Tap ───────────────────────────────────────────────────────
+
+export async function getMyPosTerminals(): Promise<any[]> {
+  const data = await gql<{ myTerminals: any[] }>(`
+    query MyTerminals {
+      myTerminals {
+        id terminalId serialNumber label hardwareModel
+        status location lastSeenAt activatedAt createdAt
+      }
+    }
+  `);
+  return data.myTerminals || [];
+}
+
+export interface CardTapPayload {
+  terminalId: string;
+  amount: number;
+  currency?: string;
+  note?: string;
+  emvData: {
+    pan: string;
+    panLast4: string;
+    panFirst6: string;
+    expiry: string;
+    cardScheme: string;
+    aid: string;
+    arqc: string;
+    atc: string;
+    tvr: string;
+    un: string;
+    issuerData: string;
+    cardholderName?: string;
+  };
+}
+
+export async function submitCardTap(payload: CardTapPayload): Promise<{
+  ok: boolean;
+  reference?: string;
+  error?: string;
+  status?: string;
+}> {
+  const data = await gql<{ submitCardTap: any }>(`
+    mutation SubmitCardTap(
+      $terminalId: String!
+      $amount: Decimal!
+      $currency: String
+      $note: String
+      $pan: String!
+      $panLast4: String!
+      $panFirst6: String!
+      $expiry: String!
+      $cardScheme: String!
+      $aid: String!
+      $arqc: String!
+      $atc: String!
+      $tvr: String!
+      $un: String!
+      $issuerData: String
+      $cardholderName: String
+    ) {
+      submitCardTap(
+        terminalId: $terminalId
+        amount: $amount
+        currency: $currency
+        note: $note
+        pan: $pan
+        panLast4: $panLast4
+        panFirst6: $panFirst6
+        expiry: $expiry
+        cardScheme: $cardScheme
+        aid: $aid
+        arqc: $arqc
+        atc: $atc
+        tvr: $tvr
+        un: $un
+        issuerData: $issuerData
+        cardholderName: $cardholderName
+      ) {
+        ok error reference status
+      }
+    }
+  `, {
+    terminalId:     payload.terminalId,
+    amount:         payload.amount.toString(),
+    currency:       payload.currency || 'ZMW',
+    note:           payload.note || null,
+    pan:            payload.emvData.pan,
+    panLast4:       payload.emvData.panLast4,
+    panFirst6:      payload.emvData.panFirst6,
+    expiry:         payload.emvData.expiry,
+    cardScheme:     payload.emvData.cardScheme,
+    aid:            payload.emvData.aid,
+    arqc:           payload.emvData.arqc,
+    atc:            payload.emvData.atc,
+    tvr:            payload.emvData.tvr,
+    un:             payload.emvData.un,
+    issuerData:     payload.emvData.issuerData || null,
+    cardholderName: payload.emvData.cardholderName || null,
+  });
+  return data.submitCardTap;
+}
+
+export async function getMyPosTransactions(limit = 50): Promise<any[]> {
+  const data = await gql<{ myPosTransactions: any[] }>(`
+    query MyPosTransactions($limit: Int) {
+      myPosTransactions(limit: $limit) {
+        id lencoReference amount currency
+        cardScheme cardLast4 status
+        settledAt walletCredited createdAt
+      }
+    }
+  `, { limit });
+  return data.myPosTransactions || [];
 }
 
 // ─── Admin (isStaff/isSuperuser only) ──────────────────────────────────────────

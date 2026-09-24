@@ -5,15 +5,21 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getMyMerchants, getMyCommissions, getCommissionSummary } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../theme/colors';
+import { useAppTheme } from '../theme/ThemeContext';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 
 export default function MerchantScreen() {
   const { user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { C } = useAppTheme();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [merchants, setMerchants] = useState<any[]>([]);
@@ -43,10 +49,57 @@ export default function MerchantScreen() {
     setRefreshing(false);
   };
 
+  const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: C.bg },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    content: { padding: 20, paddingBottom: 48 },
+    greeting: { fontSize: 13, color: C.textSecondary },
+    name: { fontSize: 22, fontWeight: '800', color: C.white, marginTop: 2, marginBottom: 16 },
+    card: {
+      backgroundColor: C.card, borderRadius: 16, padding: 16,
+      borderWidth: 1, borderColor: C.border, marginBottom: 16,
+    },
+    row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
+    label: { color: C.textSecondary, fontSize: 13 },
+    value: { color: C.white, fontWeight: '600', fontSize: 13 },
+    summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
+    summaryCard: {
+      flex: 1, backgroundColor: C.card, borderRadius: 14,
+      padding: 14, borderWidth: 1, borderColor: C.border,
+    },
+    summaryLabel: { fontSize: 11, color: C.textMuted, marginBottom: 6 },
+    summaryValue: { fontSize: 17, fontWeight: '800', color: C.white },
+    summarySub: { fontSize: 11, color: C.textMuted, marginTop: 4 },
+    sectionTitle: { fontSize: 15, fontWeight: '700', color: C.white, marginBottom: 12 },
+    empty: { paddingVertical: 24, alignItems: 'center' },
+    emptyText: { color: C.textMuted, fontSize: 14 },
+    txRow: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border,
+    },
+    txInfo: { flex: 1, marginRight: 12 },
+    txDesc: { color: C.white, fontSize: 14, fontWeight: '600' },
+    txDate: { color: C.textMuted, fontSize: 11, marginTop: 2 },
+    txAmount: { color: C.green, fontWeight: '700', fontSize: 14 },
+
+    tapBtn: {
+      flexDirection: 'row', alignItems: 'center', gap: 12,
+      backgroundColor: C.accentDim,
+      borderRadius: 14, padding: 16,
+      borderWidth: 1.5, borderColor: C.accent,
+      marginBottom: 16,
+    },
+    tapBtnIcon:  { fontSize: 28 },
+    tapBtnText:  { flex: 1 },
+    tapBtnTitle: { color: C.accent, fontSize: 15, fontWeight: '800' },
+    tapBtnSub:   { color: C.textMuted, fontSize: 12, marginTop: 2 },
+    tapBtnArrow: { color: C.accent, fontSize: 22, fontWeight: '700' },
+  });
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.center}><ActivityIndicator color={COLORS.accent} /></View>
+        <View style={styles.center}><ActivityIndicator color={C.accent} /></View>
       </SafeAreaView>
     );
   }
@@ -57,16 +110,30 @@ export default function MerchantScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />}
       >
         <Text style={styles.greeting}>Merchant Dashboard</Text>
         <Text style={styles.name}>{merchant?.businessName || user?.firstName || 'Merchant'}</Text>
+
+        {/* ── Tap to Pay quick-launch ──────────────────────────────────── */}
+        <TouchableOpacity
+          style={styles.tapBtn}
+          onPress={() => navigation.navigate('SoftPOS')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.tapBtnIcon}>💳</Text>
+          <View style={styles.tapBtnText}>
+            <Text style={styles.tapBtnTitle}>Tap to Pay</Text>
+            <Text style={styles.tapBtnSub}>Accept card payments via NFC</Text>
+          </View>
+          <Text style={styles.tapBtnArrow}>›</Text>
+        </TouchableOpacity>
 
         {merchant && (
           <View style={styles.card}>
             <View style={styles.row}>
               <Text style={styles.label}>Status</Text>
-              <Text style={[styles.value, { color: merchant.status === 'active' ? COLORS.green : COLORS.yellow }]}>
+              <Text style={[styles.value, { color: merchant.status === 'active' ? C.green : C.yellow }]}>
                 {merchant.status}
               </Text>
             </View>
@@ -89,7 +156,7 @@ export default function MerchantScreen() {
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>Paid Out</Text>
-            <Text style={[styles.summaryValue, { color: COLORS.green }]}>K {summary.paid_total ?? '0.00'}</Text>
+            <Text style={[styles.summaryValue, { color: C.green }]}>K {summary.paid_total ?? '0.00'}</Text>
             <Text style={styles.summarySub}>{summary.paid_count ?? 0} records</Text>
           </View>
         </View>
@@ -114,37 +181,3 @@ export default function MerchantScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 20, paddingBottom: 48 },
-  greeting: { fontSize: 13, color: COLORS.textSecondary },
-  name: { fontSize: 22, fontWeight: '800', color: COLORS.white, marginTop: 2, marginBottom: 16 },
-  card: {
-    backgroundColor: COLORS.card, borderRadius: 16, padding: 16,
-    borderWidth: 1, borderColor: COLORS.border, marginBottom: 16,
-  },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  label: { color: COLORS.textSecondary, fontSize: 13 },
-  value: { color: COLORS.white, fontWeight: '600', fontSize: 13 },
-  summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  summaryCard: {
-    flex: 1, backgroundColor: COLORS.card, borderRadius: 14,
-    padding: 14, borderWidth: 1, borderColor: COLORS.border,
-  },
-  summaryLabel: { fontSize: 11, color: COLORS.textMuted, marginBottom: 6 },
-  summaryValue: { fontSize: 17, fontWeight: '800', color: COLORS.white },
-  summarySub: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.white, marginBottom: 12 },
-  empty: { paddingVertical: 24, alignItems: 'center' },
-  emptyText: { color: COLORS.textMuted, fontSize: 14 },
-  txRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight,
-  },
-  txInfo: { flex: 1, marginRight: 12 },
-  txDesc: { color: COLORS.white, fontSize: 14, fontWeight: '600' },
-  txDate: { color: COLORS.textMuted, fontSize: 11, marginTop: 2 },
-  txAmount: { color: COLORS.green, fontWeight: '700', fontSize: 14 },
-});

@@ -1,5 +1,5 @@
 /**
- * AfriSwipe Mobile Theme Context
+ * AfriSwip Mobile Theme Context
  * Provides dark / light mode with AsyncStorage persistence.
  * Wrap the app root in <ThemeProvider> and call useAppTheme() anywhere.
  */

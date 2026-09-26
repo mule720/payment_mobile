@@ -9,7 +9,7 @@ export const API_BASE =
 
 export const TOKEN_KEY = '@afriswipe:token';
 
-export const APP_NAME = 'AfriSwipe';
+export const APP_NAME = 'AfriSwip';
 
 export const getAppConfig = () => ({
   graphqlEndpoint: GRAPHQL_ENDPOINT,

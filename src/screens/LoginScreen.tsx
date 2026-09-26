@@ -1,7 +1,7 @@
 /**
  * LoginScreen — redesigned to match the web frontend's visual language.
  *
- * Web reference: dark card on near-void bg, AfriSwipe logo, teal accent,
+ * Web reference: dark card on near-void bg, AfriSwip logo, teal accent,
  * phone + PIN fields, full-width teal CTA.
  */
 import React, { useState } from 'react';

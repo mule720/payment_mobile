@@ -1,5 +1,5 @@
 /**
- * NFC orchestrator for AfriSwipe SoftPOS.
+ * NFC orchestrator for AfriSwip SoftPOS.
  *
  * Wraps react-native-nfc-manager to:
  *   1. Poll for ISO 14443-A/B (contactless EMV) cards

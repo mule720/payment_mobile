@@ -106,7 +106,7 @@ export default function DashboardScreen() {
 
           <View style={s.balTop}>
             <View>
-              <Text style={s.balLabel}>AfriSwipe Wallet</Text>
+              <Text style={s.balLabel}>AfriSwip Wallet</Text>
               <Text style={s.balSub}>
                 {isDark ? '◆ Dark Mode' : '◇ Light Mode'}
               </Text>

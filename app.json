@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "AfriSwipe",
+    "name": "AfriSwip",
     "slug": "afriswipe",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,11 +17,11 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NFCReaderUsageDescription": "AfriSwipe uses NFC to read payment terminals and initiate contactless payments.",
-        "NSCameraUsageDescription": "AfriSwipe needs camera access for identity verification (KYC) and scanning QR codes.",
-        "NSFaceIDUsageDescription": "AfriSwipe uses Face ID to securely authorise payments and protect your account.",
-        "NSPhotoLibraryUsageDescription": "AfriSwipe may access your photo library to upload identity documents for verification.",
-        "NSLocationWhenInUseUsageDescription": "AfriSwipe uses your location to detect nearby merchants and flag suspicious transactions.",
+        "NFCReaderUsageDescription": "AfriSwip uses NFC to read payment terminals and initiate contactless payments.",
+        "NSCameraUsageDescription": "AfriSwip needs camera access for identity verification (KYC) and scanning QR codes.",
+        "NSFaceIDUsageDescription": "AfriSwip uses Face ID to securely authorise payments and protect your account.",
+        "NSPhotoLibraryUsageDescription": "AfriSwip may access your photo library to upload identity documents for verification.",
+        "NSLocationWhenInUseUsageDescription": "AfriSwip uses your location to detect nearby merchants and flag suspicious transactions.",
         "UIRequiresPersistentWiFi": false
       },
       "entitlements": {

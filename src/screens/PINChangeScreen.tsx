@@ -126,7 +126,7 @@ export default function PINChangeScreen() {
           </View>
 
           <Text style={s.hint}>
-            Your PIN is used to authenticate payments and log in to AfriSwipe.
+            Your PIN is used to authenticate payments and log in to AfriSwip.
             Choose a 6-digit PIN that you haven't used before.
           </Text>
 

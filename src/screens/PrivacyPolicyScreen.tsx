@@ -34,7 +34,7 @@ export default function PrivacyPolicyScreen({ onClose }: Props) {
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text style={styles.intro}>
-          AfriSwipe Limited ("we", "us") is committed to protecting your
+          AfriSwip Limited ("we", "us") is committed to protecting your
           personal data in accordance with the Zambia Data Protection Act 2021
           (ZDPA 2021) and applicable international standards.
         </Text>
@@ -53,13 +53,13 @@ export default function PrivacyPolicyScreen({ onClose }: Props) {
           ['Security',
             'All data in transit is encrypted with TLS 1.3. Bank account numbers and card PANs are encrypted at rest with AES-256-GCM. PINs are never stored — only a bcrypt hash is kept. We perform regular security audits.'],
           ['Cookies & Tracking',
-            'The AfriSwipe app does not use advertising trackers or share data with ad networks. We use only essential local storage (AsyncStorage) to maintain your session.'],
+            'The AfriSwip app does not use advertising trackers or share data with ad networks. We use only essential local storage (AsyncStorage) to maintain your session.'],
           ['Children\'s Privacy',
-            'AfriSwipe is not intended for users under 18. We do not knowingly collect data from minors.'],
+            'AfriSwip is not intended for users under 18. We do not knowingly collect data from minors.'],
           ['Changes to This Policy',
             'We will notify you in-app and by SMS at least 14 days before material changes take effect. Continued use after the effective date constitutes acceptance.'],
           ['Contact Us',
-            'Data Protection Officer\nAfriSwipe Limited, Lusaka, Zambia\nprivacy@afriswipe.com\n+260 XXX XXX XXX'],
+            'Data Protection Officer\nAfriSwip Limited, Lusaka, Zambia\nprivacy@afriswipe.com\n+260 XXX XXX XXX'],
         ].map(([heading, body]) => (
           <View key={heading} style={styles.section}>
             <Text style={styles.heading}>{heading}</Text>

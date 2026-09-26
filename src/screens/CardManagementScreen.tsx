@@ -4,7 +4,7 @@
  * NEW (Batch 11).
  *
  * Shows:
- *   - Issued AfriSwipe virtual/physical cards
+ *   - Issued AfriSwip virtual/physical cards
  *   - Linked external cards (for charging)
  *   - Request new card CTA
  */
@@ -27,7 +27,7 @@ interface Card {
   network: string;     // 'VISA' | 'MASTERCARD'
   status: string;      // 'active' | 'frozen' | 'cancelled'
   expiresAt: string;
-  isIssued: boolean;   // true = AfriSwipe issued, false = linked external
+  isIssued: boolean;   // true = AfriSwip issued, false = linked external
   cardholderName: string;
 }
 
@@ -271,7 +271,7 @@ export default function CardManagementScreen() {
             <View style={s.center}>
               <Text style={s.emptyIcon}>💳</Text>
               <Text style={s.emptyTitle}>No cards yet</Text>
-              <Text style={s.emptySub}>Request a virtual or physical AfriSwipe card.</Text>
+              <Text style={s.emptySub}>Request a virtual or physical AfriSwip card.</Text>
               <TouchableOpacity style={s.reqBtn} onPress={() => setShowModal(true)}>
                 <Text style={s.reqTxt}>Request a Card</Text>
               </TouchableOpacity>

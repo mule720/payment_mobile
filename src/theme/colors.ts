@@ -1,5 +1,5 @@
 /**
- * AfriSwipe Design Tokens — v2
+ * AfriSwip Design Tokens — v2
  * Near-void dark palette + clean light palette.
  * Import DARK / LIGHT, or use the themed helper from ThemeContext.
  */

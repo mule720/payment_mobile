@@ -138,7 +138,7 @@ export default function QRScreen() {
 
   const share = async () => {
     try {
-      await Share.share({ message: `Pay me on AfriSwipe: ${qrValue}` });
+      await Share.share({ message: `Pay me on AfriSwip: ${qrValue}` });
     } catch (_) {}
   };
 
@@ -245,7 +245,7 @@ export default function QRScreen() {
             onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
           />
         </View>
-        <Text style={s.scanMsg}>Point your camera at an AfriSwipe QR code</Text>
+        <Text style={s.scanMsg}>Point your camera at an AfriSwip QR code</Text>
         {scanned && (
           <TouchableOpacity style={[s.permBtn, { marginTop: 12 }]} onPress={() => setScanned(false)}>
             <Text style={s.permBtnTxt}>Scan Again</Text>

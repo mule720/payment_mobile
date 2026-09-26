@@ -1,5 +1,5 @@
 /**
- * USSD Screen — shows the AfriSwipe USSD short codes for feature-phone users.
+ * USSD Screen — shows the AfriSwip USSD short codes for feature-phone users.
  * Also lets smartphone users dial directly.
  */
 import React, { useState } from 'react';
@@ -75,7 +75,7 @@ export default function USSDScreen() {
         <View style={s.infoBox}>
           <Text style={s.infoTitle}>Works on any phone</Text>
           <Text style={s.infoText}>
-            Dial these codes to access AfriSwipe from any mobile phone — even feature phones without internet.
+            Dial these codes to access AfriSwip from any mobile phone — even feature phones without internet.
           </Text>
         </View>
 

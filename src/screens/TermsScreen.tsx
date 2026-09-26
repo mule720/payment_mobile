@@ -46,7 +46,7 @@ export default function TermsScreen({ onAccepted }: Props) {
   const handleDecline = () => {
     Alert.alert(
       'Terms Required',
-      'You must accept the Terms of Service and Privacy Policy to use AfriSwipe.',
+      'You must accept the Terms of Service and Privacy Policy to use AfriSwip.',
       [
         { text: 'Review Again', style: 'cancel' },
         {
@@ -81,15 +81,15 @@ export default function TermsScreen({ onAccepted }: Props) {
         <Text style={styles.effectiveDate}>Effective: 1 January 2025</Text>
 
         <Text style={styles.body}>
-          These Terms of Service ("Terms") govern your use of the AfriSwipe
+          These Terms of Service ("Terms") govern your use of the AfriSwip
           mobile application ("App") and payment services ("Services") operated
-          by AfriSwipe Limited ("AfriSwipe", "we", "us").
+          by AfriSwip Limited ("AfriSwip", "we", "us").
         </Text>
 
         <Text style={styles.heading}>1. Eligibility</Text>
         <Text style={styles.body}>
           You must be at least 18 years old and a resident of a jurisdiction
-          where AfriSwipe operates. By using the App you represent that you meet
+          where AfriSwip operates. By using the App you represent that you meet
           these requirements.
         </Text>
 
@@ -103,7 +103,7 @@ export default function TermsScreen({ onAccepted }: Props) {
 
         <Text style={styles.heading}>3. Payment Services</Text>
         <Text style={styles.body}>
-          AfriSwipe enables peer-to-peer transfers, merchant payments, bill
+          AfriSwip enables peer-to-peer transfers, merchant payments, bill
           payments, and airtime top-ups denominated in Zambian Kwacha (ZMW).
           All transactions are subject to the limits set for your KYC tier.
           Transactions are generally irreversible once completed.
@@ -111,14 +111,14 @@ export default function TermsScreen({ onAccepted }: Props) {
 
         <Text style={styles.heading}>4. Fees</Text>
         <Text style={styles.body}>
-          AfriSwipe may charge service fees on certain transaction types. Current
+          AfriSwip may charge service fees on certain transaction types. Current
           fees are displayed before you confirm any transaction. We reserve the
           right to update fees with 14 days' notice.
         </Text>
 
         <Text style={styles.heading}>5. Prohibited Activities</Text>
         <Text style={styles.body}>
-          You agree not to use AfriSwipe for money laundering, terrorism
+          You agree not to use AfriSwip for money laundering, terrorism
           financing, fraud, gambling, or any activity that violates applicable
           law, including the Financial Intelligence Centre Act (FIC Act) of
           Zambia.
@@ -133,7 +133,7 @@ export default function TermsScreen({ onAccepted }: Props) {
 
         <Text style={styles.heading}>7. Limitation of Liability</Text>
         <Text style={styles.body}>
-          To the maximum extent permitted by law, AfriSwipe shall not be liable
+          To the maximum extent permitted by law, AfriSwip shall not be liable
           for indirect, incidental, or consequential damages. Our aggregate
           liability shall not exceed the value of your wallet balance at the
           time of the claim.
@@ -151,7 +151,7 @@ export default function TermsScreen({ onAccepted }: Props) {
         <Text style={styles.effectiveDate}>Effective: 1 January 2025</Text>
 
         <Text style={styles.body}>
-          This Privacy Policy explains how AfriSwipe Limited collects, uses,
+          This Privacy Policy explains how AfriSwip Limited collects, uses,
           and protects your personal information in accordance with the Zambia
           Data Protection Act 2021 (ZDPA).
         </Text>
@@ -199,7 +199,7 @@ export default function TermsScreen({ onAccepted }: Props) {
 
         <Text style={styles.heading}>Contact</Text>
         <Text style={styles.body}>
-          AfriSwipe Limited{'\n'}
+          AfriSwip Limited{'\n'}
           Lusaka, Zambia{'\n'}
           privacy@afriswipe.com{'\n'}
           support@afriswipe.com

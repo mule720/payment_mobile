@@ -16,6 +16,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { useAppTheme } from '../theme/ThemeContext';
+import { navigationRef, navigate } from './navigationRef';
+import { registerForPushNotificationsAsync, subscribeToTapSessionPushes } from '../services/pushNotifications';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -57,7 +59,17 @@ export type RootStackParamList = {
   Bills:           undefined;
   QR:              undefined;
   USSD:            undefined;
-  SoftPOS:         undefined;
+  SoftPOS: {
+    // Set when opened from a Tap to Pay push (CreateTapSessionMutation on
+    // the backend) — pre-fills the amount instead of making the cashier
+    // type it in, and lets SoftPOSScreen tell SubmitCardTapMutation which
+    // session this tap settles.
+    pushedSessionId?: string;
+    pushedTerminalId?: string;
+    pushedAmount?: number;
+    pushedCurrency?: string;
+    pushedPurpose?: string;
+  } | undefined;
   Payment:         undefined;          // NEW (Batch 11)
   Notifications:   undefined;          // NEW (Batch 11)
   PINChange:       undefined;          // NEW (Batch 11)
@@ -135,6 +147,24 @@ function MainTabs() {
 export default function AppNavigator() {
   const { token, isLoading, hasAcceptedTerms, acceptTerms } = useAuth();
 
+  // Register this device for push once logged in, and route any "Tap to
+  // Pay" push straight into SoftPOS with the amount pre-filled, instead of
+  // leaving the cashier to open the app and type it in by hand.
+  React.useEffect(() => {
+    if (!token) return;
+    registerForPushNotificationsAsync();
+    const unsubscribe = subscribeToTapSessionPushes(session => {
+      navigate('SoftPOS', {
+        pushedSessionId: session.sessionId,
+        pushedTerminalId: session.terminalId,
+        pushedAmount: session.amount,
+        pushedCurrency: session.currency,
+        pushedPurpose: session.purpose,
+      });
+    });
+    return unsubscribe;
+  }, [token]);
+
   // Show spinner while AsyncStorage bootstraps
   if (isLoading) {
     return (
@@ -151,7 +181,7 @@ export default function AppNavigator() {
 
   // ── Main navigation ────────────────────────────────────────────────────────
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {token ? (
           // ── Authenticated ───────────────────────────────────────────────────

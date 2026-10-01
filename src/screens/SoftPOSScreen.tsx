@@ -30,7 +30,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../theme/ThemeContext';
 import { DARK } from '../theme/colors';
@@ -210,6 +211,8 @@ function ReceiptCard({ r }: { r: Receipt }) {
 
 export default function SoftPOSScreen() {
   const navigation = useNavigation();
+  const route = useRoute<RouteProp<RootStackParamList, 'SoftPOS'>>();
+  const pushed = route.params;
   const { user } = useAuth();
   const { C: themeC, isDark, toggle: toggleTheme } = useAppTheme();
 
@@ -232,8 +235,12 @@ export default function SoftPOSScreen() {
     amber:      themeC.yellow,
   };
 
-  const [amount, setAmount]           = useState('');
-  const [note, setNote]               = useState('');
+  const [amount, setAmount]           = useState(pushed?.pushedAmount ? String(pushed.pushedAmount) : '');
+  const [note, setNote]               = useState(pushed?.pushedPurpose || '');
+  // Locks the amount field when it arrived via a Tap to Pay push — the
+  // cashier shouldn't be able to silently collect a different amount than
+  // what ERP (or whichever app) pushed and is waiting to hear back about.
+  const isPushedAmount = !!pushed?.pushedAmount;
   const [status, setStatus]           = useState<NFCStatus>('idle');
   const [error, setError]             = useState<string | null>(null);
   const [lastReceipt, setLastReceipt] = useState<Receipt | null>(null);
@@ -249,11 +256,17 @@ export default function SoftPOSScreen() {
   // ── Check NFC availability + load first terminal ────────────────────────
   useEffect(() => {
     isNFCSupported().then(setNfcAvailable);
+    // A push always names the exact terminal the amount was sent to — use
+    // it directly rather than waiting on getMyPosTerminals' own guess.
+    if (pushed?.pushedTerminalId) {
+      setTerminalId(pushed.pushedTerminalId);
+      return;
+    }
     getMyPosTerminals().then(terminals => {
       const active = terminals.find((t: any) => t.status === 'active');
       if (active) setTerminalId(active.terminalId);
     }).catch(() => {});
-  }, []);
+  }, [pushed?.pushedTerminalId]);
 
   // ── Start NFC flow ────────────────────────────────────────────────────────
   const startAcceptCard = useCallback(async () => {
@@ -389,6 +402,15 @@ export default function SoftPOSScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
+          {/* ── Pushed-session banner ──────────────────────────────────────── */}
+          {isPushedAmount && !isActive && (
+            <View style={styles.pushedBanner}>
+              <Text style={styles.pushedBannerText}>
+                📲 Amount sent from the till — tap the card to collect it
+              </Text>
+            </View>
+          )}
+
           {/* ── Amount input ───────────────────────────────────────────────── */}
           {!isActive && (
             <View style={styles.amountCard}>
@@ -403,7 +425,7 @@ export default function SoftPOSScreen() {
                   placeholder="0.00"
                   placeholderTextColor={C.dim}
                   returnKeyType="done"
-                  editable={!isActive}
+                  editable={!isActive && !isPushedAmount}
                 />
               </View>
               <TextInput
@@ -559,6 +581,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 3,
   },
   terminalBadgeText: { fontSize: 11, color: C.muted, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+
+  pushedBanner: {
+    backgroundColor: C.tealDim, borderRadius: 10, borderWidth: 1, borderColor: C.tealBorder,
+    padding: 10, marginBottom: 8,
+  },
+  pushedBannerText: { color: C.teal, fontSize: 13, fontWeight: '600', textAlign: 'center' },
 
   amountCard: {
     backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.border,

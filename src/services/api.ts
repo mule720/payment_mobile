@@ -190,16 +190,39 @@ export async function register(
 
 // ─── Wallet ───────────────────────────────────────────────────────────────────
 
-export async function getWalletBalance(_phoneNumber: string): Promise<any> {
+export interface WalletBalances {
+  /** Everything that is yours: the balance plus what is on hold. */
+  total: number;
+  /** What can be withdrawn or spent now. */
+  available: number;
+  /** Paid online sales waiting for pickup to be confirmed. */
+  onHold: number;
+  heldSales: { orderReference: string; amount: number; statusLabel: string }[];
+  currency: string;
+  kycTier: string;
+}
+
+export async function getWalletBalance(_phoneNumber: string): Promise<WalletBalances> {
   const data = await gql<{ myWallet: any }>(`
     query MyWallet {
       myWallet {
-        id walletNumber balance currency kycTier isActive
+        id walletNumber availableBalance totalBalance heldBalance isActive
+        currency { code }
+        user { kycTier }
+        heldSales { orderReference amount statusLabel }
       }
     }
   `);
   const w = data.myWallet;
-  return { balance: parseFloat(w?.balance || '0'), currency: w?.currency || 'ZMW', kycTier: w?.kycTier || 0 };
+  const amount = (value: unknown) => parseFloat(String(value ?? '0')) || 0;
+  return {
+    total: amount(w?.totalBalance),
+    available: amount(w?.availableBalance),
+    onHold: amount(w?.heldBalance),
+    heldSales: (w?.heldSales ?? []).map((s: any) => ({ ...s, amount: amount(s.amount) })),
+    currency: w?.currency?.code || 'ZMW',
+    kycTier: String(w?.user?.kycTier ?? 'basic'),
+  };
 }
 
 export async function getTransactions(_phoneNumber: string): Promise<any[]> {

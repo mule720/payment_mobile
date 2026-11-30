@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { getWalletBalance, getTransactions } from '../services/api';
+import { getWalletBalance, getTransactions, type WalletBalances } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../theme/ThemeContext';
 import { RootStackParamList } from '../navigation/AppNavigator';
@@ -30,7 +30,8 @@ export default function DashboardScreen() {
   const { user, logout } = useAuth();
   const { C, isDark, toggle } = useAppTheme();
 
-  const [balance,  setBalance]   = useState<any>(null);
+  const [balance,  setBalance]   = useState<WalletBalances | null>(null);
+  const [balanceError, setBalanceError] = useState(false);
   const [txns,     setTxns]      = useState<any[]>([]);
   const [loading,  setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,6 +45,7 @@ export default function DashboardScreen() {
         getTransactions(phone),
       ]);
       if (bal.status === 'fulfilled') setBalance(bal.value);
+      setBalanceError(bal.status === 'rejected');   // never show a zero balance because loading failed
       if (history.status === 'fulfilled') setTxns((history.value as any[]).slice(0, 5));
     } finally {
       setLoading(false);
@@ -116,13 +118,47 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text style={s.balCurrency}>ZMW</Text>
+          <Text style={s.balCurrency}>Total balance · {balance?.currency ?? 'ZMW'}</Text>
           {loading
             ? <ActivityIndicator color={C.accent} style={{ marginVertical: 12 }} />
             : <Text style={s.balAmount}>
-                {hidden ? '• • • • •' : fmt(balance?.balance ?? 0)}
+                {hidden ? '• • • • •' : balance ? fmt(balance.total) : '—'}
               </Text>
           }
+          {!loading && balanceError && (
+            <Text style={s.balNote}>We could not load your balance. Pull down to try again.</Text>
+          )}
+
+          {balance && (
+            <View style={s.splitRow}>
+              <View style={[s.splitBox, { borderColor: C.accent }]}>
+                <Text style={s.balStatLabel}>Available to withdraw</Text>
+                <Text style={s.splitValue}>{hidden ? '• • •' : fmt(balance.available)}</Text>
+              </View>
+              <View style={[s.splitBox, { borderColor: C.border }]}>
+                <Text style={s.balStatLabel}>On hold</Text>
+                <Text style={s.splitValue}>{hidden ? '• • •' : fmt(balance.onHold)}</Text>
+              </View>
+            </View>
+          )}
+
+          {balance && balance.heldSales.length > 0 && (
+            <View style={s.heldList}>
+              <Text style={s.balNote}>
+                Online sales waiting for pickup. Each becomes available once its pickup is confirmed with the pickup code.
+              </Text>
+              {balance.heldSales.slice(0, 5).map(sale => (
+                <View key={sale.orderReference} style={s.heldRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.heldOrder} numberOfLines={1}>Order {sale.orderReference}</Text>
+                    <Text style={s.balNote}>{sale.statusLabel}</Text>
+                  </View>
+                  <Text style={s.heldOrder}>{hidden ? '• • •' : fmt(sale.amount)}</Text>
+                </View>
+              ))}
+              {balance.heldSales.length > 5 && <Text style={s.balNote}>and {balance.heldSales.length - 5} more</Text>}
+            </View>
+          )}
 
           <View style={s.balStatsRow}>
             <View style={s.balStat}>
@@ -142,7 +178,7 @@ export default function DashboardScreen() {
             <View style={s.balStat}>
               <Text style={s.balStatLabel}>KYC</Text>
               <Text style={[s.balStatVal, { color: C.accent }]}>
-                Tier {balance?.kycTier ?? 0} ✓
+                {balance ? balance.kycTier : '—'}
               </Text>
             </View>
           </View>
@@ -281,6 +317,13 @@ function makeStyles(C: ReturnType<typeof import('../theme/ThemeContext').useAppT
     eyeBtn:  { padding: 4 },
     balCurrency: { fontSize: 13, color: C.textSecondary, marginBottom: 4 },
     balAmount:   { fontSize: 42, fontWeight: '800', color: C.white, letterSpacing: -1.5, lineHeight: 48 },
+    balNote:     { fontSize: 11, color: C.textMuted, marginTop: 4 },
+    splitRow:    { flexDirection: 'row', gap: 10, marginTop: 14 },
+    splitBox:    { flex: 1, borderWidth: 1, borderRadius: 14, padding: 10 },
+    splitValue:  { fontSize: 18, fontWeight: '800', color: C.white },
+    heldList:    { marginTop: 12, gap: 6 },
+    heldRow:     { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    heldOrder:   { fontSize: 13, fontWeight: '700', color: C.white },
     balStatsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.border },
     balStat:     { flex: 1, alignItems: 'center' },
     balStatLabel:{ fontSize: 10, color: C.textMuted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 3 },

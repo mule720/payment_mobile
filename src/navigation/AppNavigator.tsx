@@ -42,6 +42,7 @@ import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
 import PaymentScreen          from '../screens/PaymentScreen';
 import NotificationsScreen    from '../screens/NotificationsScreen';
 import PINChangeScreen        from '../screens/PINChangeScreen';
+import MessageSettingsScreen  from '../screens/MessageSettingsScreen';
 import CardManagementScreen   from '../screens/CardManagementScreen';
 
 // ── Param lists ───────────────────────────────────────────────────────────────
@@ -73,6 +74,7 @@ export type RootStackParamList = {
   Payment:         undefined;          // NEW (Batch 11)
   Notifications:   undefined;          // NEW (Batch 11)
   PINChange:       undefined;          // NEW (Batch 11)
+  MessageSettings: undefined;
   CardManagement:  undefined;          // NEW (Batch 11)
   // Tab screens (direct push)
   Dashboard:     undefined;
@@ -197,6 +199,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Payment"         component={PaymentScreen}         options={{ presentation: 'modal' }} />
             <Stack.Screen name="Notifications"   component={NotificationsScreen}   options={{ presentation: 'modal' }} />
             <Stack.Screen name="PINChange"       component={PINChangeScreen}       options={{ presentation: 'modal' }} />
+            <Stack.Screen name="MessageSettings" component={MessageSettingsScreen} />
             <Stack.Screen name="CardManagement"  component={CardManagementScreen}  options={{ presentation: 'modal' }} />
             <Stack.Screen name="PrivacyPolicy"   component={PrivacyPolicyScreen}   options={{ presentation: 'modal', headerShown: true, title: 'Privacy Policy' }} />
           </>

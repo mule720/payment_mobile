@@ -190,6 +190,7 @@ export default function ProfileScreen() {
       title: 'Account',
       items: [
         { icon: '🔔', label: 'Notifications',   onPress: () => nav.navigate('Notifications') },
+        { icon: '✉️', label: 'How messages reach me', onPress: () => nav.navigate('MessageSettings') },
         { icon: '💳', label: 'Card Management', onPress: () => nav.navigate('CardManagement') },
         { icon: '🔑', label: 'Change PIN',       onPress: () => nav.navigate('PINChange') },
         {

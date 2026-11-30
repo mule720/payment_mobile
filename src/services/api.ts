@@ -629,3 +629,31 @@ export async function getAdminUsers(limit = 20): Promise<any[]> {
   `, { limit });
   return data.users || [];
 }
+
+// ─── How messages reach you ───────────────────────────────────────────────────
+
+export interface MessageSettings {
+  available: boolean;
+  message: string;
+  phone: string;
+  email: string;
+  /** '' means automatic */
+  default: string;
+  choices: { eventType: string; group: string; label: string; channel: string; whatsappReady: boolean }[];
+}
+
+const MESSAGE_SETTINGS_FIELDS = 'available message phone email default choices { eventType group label channel whatsappReady }';
+
+export async function getMessageSettings(): Promise<MessageSettings> {
+  const data = await gql<{ notificationSettings: MessageSettings }>(
+    `query NotificationSettings { notificationSettings { ${MESSAGE_SETTINGS_FIELDS} } }`);
+  return data.notificationSettings;
+}
+
+export async function setMessageChoice(eventType: string, channel: string): Promise<{ ok: boolean; message: string; settings: MessageSettings }> {
+  const data = await gql<{ setNotificationChoice: { ok: boolean; message: string; settings: MessageSettings } }>(
+    `mutation SetNotificationChoice($eventType: String, $channel: String!) {
+      setNotificationChoice(eventType: $eventType, channel: $channel) { ok message settings { ${MESSAGE_SETTINGS_FIELDS} } }
+    }`, { eventType, channel });
+  return data.setNotificationChoice;
+}

@@ -138,7 +138,9 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#07090F" />
+      {/* backgroundColor dropped: no longer a typed StatusBar prop under RN 0.88 (Android no longer
+          honors a per-screen status bar color once edge-to-edge is in effect) */}
+      <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView
         style={s.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
